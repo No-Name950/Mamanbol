@@ -249,3 +249,29 @@ input[type=text] { width: 100%; background: var(--surface); color: var(--text); 
   #appRoot h1 { font-size: 1.6rem; }
   .opt { text-align: center; }
 }
+
+/* ===== Batch 1: dashboard / history / trust ===== */
+.dash-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:18px 0}
+.dash-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+.dash-card .k{font-size:.8rem;color:var(--text-soft)}
+.dash-code{font-size:2rem;font-weight:800;letter-spacing:5px;color:var(--primary);margin-top:6px}
+.dash-num{font-size:2.4rem;font-weight:800;color:var(--primary);margin-top:4px}
+.hist-list{display:flex;flex-direction:column;gap:8px;max-width:420px}
+.hist-row{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:11px;padding:11px 16px}
+.hist-code{font-weight:800;letter-spacing:3px;color:var(--primary)}
+.delta{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.delta-row{background:var(--surface-2);border-radius:10px;padding:8px 14px;font-weight:700;display:flex;gap:8px;align-items:center}
+.delta-row .up{color:var(--accent)} .delta-row .down{color:var(--danger)}
+.tiers{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:10px 0 4px;max-width:560px}
+.tier{background:var(--surface-2);border-radius:12px;padding:12px 14px;text-align:center}
+.tier span{display:block;font-size:.78rem;color:var(--text-soft)} .tier b{font-size:1rem}
+.myths{display:grid;gap:12px;max-width:760px}
+.myth-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.myth-m,.myth-r{border-radius:12px;padding:14px 16px;font-size:.95rem}
+.myth-m{background:rgba(224,49,49,.08);border:1px solid rgba(224,49,49,.25)}
+.myth-r{background:rgba(12,166,120,.1);border:1px solid rgba(12,166,120,.3)}
+.myth-m span,.myth-r span{display:block;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
+.myth-m span{color:var(--danger)} .myth-r span{color:var(--accent)}
+.chip.rel{cursor:pointer;border:none;font-family:inherit;font-size:.86rem}
+.chip.rel:hover{background:var(--primary);color:#fff}
+@media (max-width:560px){ .myth-row{grid-template-columns:1fr} .tiers{grid-template-columns:1fr} }

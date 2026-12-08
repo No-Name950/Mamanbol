@@ -256,3 +256,14 @@ body.app-open{overflow:hidden}
   color:var(--soft,var(--text-soft,#8a8a9a));background:none;border:none;padding:6px 9px;border-radius:7px;cursor:pointer;transition:.15s}
 .lang-switch button.active{background:var(--grad,var(--primary,#5c7cfa));color:#0a0812}
 .lang-switch button:hover:not(.active){color:var(--ink,var(--text,#111))}
+
+/* ===== Shared result overlay (outside #appRoot) ===== */
+.share-overlay{position:fixed;inset:0;z-index:170;display:grid;place-items:center;padding:20px;
+  background:rgba(4,3,10,.7);backdrop-filter:blur(10px)}
+.share-box{position:relative;width:min(440px,100%);padding:36px;text-align:center;border-radius:22px;
+  background:var(--glass);border:1px solid var(--glass-brd);backdrop-filter:blur(18px) saturate(140%);box-shadow:var(--sh)}
+.share-brand{font-weight:800;font-size:1.1rem;color:var(--i2)}
+.share-code{font-size:2.6rem;font-weight:900;letter-spacing:8px;margin:10px 0;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.share-top{display:flex;flex-direction:column;gap:6px;color:var(--soft);font-size:1rem}
+.share-top b{color:var(--ink)}

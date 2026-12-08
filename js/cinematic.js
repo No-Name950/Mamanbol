@@ -51,8 +51,21 @@
       title.textContent = m === "register" ? "Жаңа есептік жазба" : "Қайта оралуыңмен!";
       submit.textContent = m === "register" ? "Тіркелу" : "Кіру";
     }
-    function open(m) { setMode(m || "login"); overlay.classList.add("open"); overlay.setAttribute("aria-hidden", "false"); document.body.classList.add("lock"); setTimeout(() => form.querySelector('input[name="email"]').focus(), 300); }
-    function close() { overlay.classList.remove("open"); overlay.setAttribute("aria-hidden", "true"); document.body.classList.remove("lock"); }
+    let trap;
+    function open(m) {
+      setMode(m || "login"); overlay.classList.add("open"); overlay.setAttribute("aria-hidden", "false"); document.body.classList.add("lock");
+      setTimeout(() => form.querySelector('input[name="email"]').focus(), 300);
+      trap = e => {
+        if (e.key !== "Tab") return;
+        const f = overlay.querySelectorAll("button:not([disabled]),input,[tabindex]:not([tabindex='-1'])");
+        if (!f.length) return;
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      };
+      document.addEventListener("keydown", trap);
+    }
+    function close() { overlay.classList.remove("open"); overlay.setAttribute("aria-hidden", "true"); document.body.classList.remove("lock"); if (trap) document.removeEventListener("keydown", trap); }
 
     $("#authClose").onclick = close;
     overlay.addEventListener("click", e => { if (e.target === overlay) close(); });
@@ -185,7 +198,8 @@
     });
 
     // particles
-    const count = REDUCED ? 0 : (isMobile() ? 1400 : 4200);
+    const lowend = (navigator.hardwareConcurrency || 4) <= 4 || (navigator.deviceMemory || 4) <= 4;
+    const count = REDUCED ? 0 : (isMobile() ? 900 : (lowend ? 2200 : 4200));
     let points = null;
     if (count) {
       const pos = new Float32Array(count * 3);
@@ -227,6 +241,12 @@
 
     three = { renderer, scene, camera, group, meshes, points, render, scrollRot: 0 };
     window.__three3d = true;
+    // адаптивті: батареяны/GPU-ны үнемдеу
+    window.__sceneCtl = {
+      pause: () => renderer.setAnimationLoop(null),
+      resume: () => { if (!REDUCED && !document.hidden) renderer.setAnimationLoop(render); },
+    };
+    document.addEventListener("visibilitychange", () => { document.hidden ? window.__sceneCtl.pause() : window.__sceneCtl.resume(); });
     if (REDUCED) render(); // one static frame
     else renderer.setAnimationLoop(render);
     return three;
@@ -362,6 +382,19 @@
     sec.addEventListener("pointerleave", () => orb.style.transform = "");
   }
 
+  /* ---------- Магнитті батырмалар ---------- */
+  function initMagnetic() {
+    if (REDUCED || !matchMedia("(hover:hover)").matches) return;
+    $$(".hero .btn-primary, .cta .btn-primary").forEach(btn => {
+      btn.addEventListener("pointermove", e => {
+        const r = btn.getBoundingClientRect();
+        const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+        btn.style.transform = `translate(${dx * 0.25}px, ${dy * 0.4}px)`;
+      });
+      btn.addEventListener("pointerleave", () => btn.style.transform = "");
+    });
+  }
+
   /* ====================================================
      PRELOADER → START
      ==================================================== */
@@ -373,6 +406,7 @@
     const lenis = initScroll();
     initOrb();
     initAnimations();
+    initMagnetic();
 
     // тіл ауысқанда: мәтінді қайта бөлу + бағыттарды қайта құру
     if (window.I18n) I18n.onChange(() => {

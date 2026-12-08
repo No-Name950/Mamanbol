@@ -495,3 +495,74 @@ const FAQ = [
   { q: { kk: "Нәтижем сақтала ма?", ru: "Сохранится ли мой результат?", en: "Is my result saved?" }, a: { kk: "Иә, соңғы нәтижелерің мен таңдаулыларың осы браузерде сақталады. Басқа құрылғыда ашсаң, олар көрінбейді.", ru: "Да, последние результаты и избранное сохраняются в этом браузере. На другом устройстве их не будет.", en: "Yes, your recent results and favorites are saved in this browser. They won't appear on another device." } },
   { q: { kk: "Тестті қайта тапсыруға бола ма?", ru: "Можно ли пройти тест заново?", en: "Can I retake the test?" }, a: { kk: "Әрине. «Қайта тапсыру» арқылы жаңадан өтесің — қызығушылық уақыт өте өзгеруі мүмкін.", ru: "Конечно. Через «Пройти заново» можно пройти снова — интересы со временем меняются.", en: "Of course. Use 'Retake' to take it again — interests change over time." } },
 ];
+
+/* ============================================================
+   Ұқсас мамандықтар (related) — әр мамандыққа
+   ============================================================ */
+const RELATED = {
+  programmer: ["cybersec", "data_analyst", "ux_designer"],
+  cybersec: ["programmer", "data_analyst", "engineer"],
+  data_analyst: ["programmer", "accountant", "marketer"],
+  doctor: ["nurse", "pharmacist", "psychologist"],
+  nurse: ["doctor", "pharmacist", "psychologist"],
+  pharmacist: ["doctor", "nurse", "data_analyst"],
+  marketer: ["data_analyst", "graphic_designer", "entrepreneur"],
+  accountant: ["data_analyst", "logist", "lawyer"],
+  entrepreneur: ["marketer", "logist", "accountant"],
+  graphic_designer: ["ux_designer", "marketer", "journalist"],
+  ux_designer: ["graphic_designer", "programmer", "marketer"],
+  engineer: ["builder", "logist", "cybersec"],
+  builder: ["engineer", "logist", "entrepreneur"],
+  logist: ["engineer", "accountant", "entrepreneur"],
+  lawyer: ["journalist", "translator", "accountant"],
+  journalist: ["translator", "marketer", "lawyer"],
+  translator: ["journalist", "teacher", "lawyer"],
+  teacher: ["psychologist", "translator", "journalist"],
+  psychologist: ["teacher", "doctor", "nurse"],
+};
+
+/* ============================================================
+   Сенім блогы: "Бір күн осы мамандықта" + "Миф пен шындық"
+   (егжей-тегжейлі профильденген мамандықтар үшін)
+   ============================================================ */
+const TRUST = {
+  programmer: {
+    dayInLife: {
+      kk: "Таңертең команда жиналысы: кеше істегеніңді айтасың. Күндіз код жазасың, қателерді (bug) түзетесің, басқа әзірлеушілермен кодты тексересің. Көбі — компьютермен тыныш жұмыс, бірақ командамен үнемі байланыс бар.",
+      ru: "Утром созвон с командой: рассказываешь, что сделал вчера. Днём пишешь код, чинишь баги, ревьюишь код коллег. В основном тихая работа за компьютером, но с постоянным общением в команде.",
+      en: "Morning stand-up with the team: you share yesterday's work. During the day you write code, fix bugs, review colleagues' code. Mostly quiet work at a computer, but with constant team communication.",
+    },
+    myth: [
+      { myth: { kk: "Бағдарламашы үйде отырып оңай ақша табады.", ru: "Программист сидит дома и легко зарабатывает.", en: "A programmer just sits at home and earns easy money." },
+        reality: { kk: "Көп оқисың, дедлайн болады, ағылшын керек, үнемі жаңаны үйренесің.", ru: "Много учишься, есть дедлайны, нужен английский, постоянно осваиваешь новое.", en: "You study a lot, face deadlines, need English, and constantly learn new things." } },
+      { myth: { kk: "Математиканы өте жақсы білу шарт.", ru: "Нужно отлично знать математику.", en: "You must be great at maths." },
+        reality: { kk: "Логика мен тұрақтылық маңыздырақ; күрделі математика көп бағытта қажет емес.", ru: "Важнее логика и усидчивость; сложная математика нужна не везде.", en: "Logic and persistence matter more; advanced maths isn't needed everywhere." } },
+    ],
+  },
+  doctor: {
+    dayInLife: {
+      kk: "Таңертең науқастарды аралау, диагноз қою, ем тағайындау. Күндіз қабылдау, құжат толтыру, кезекшілік болуы мүмкін. Жауапкершілік жоғары, эмоциялық жүктеме бар.",
+      ru: "Утром обход пациентов, постановка диагнозов, назначение лечения. Днём приём, оформление документов, возможны дежурства. Высокая ответственность и эмоциональная нагрузка.",
+      en: "Morning ward rounds, diagnosing, prescribing treatment. Daytime appointments, paperwork, possible on-call shifts. High responsibility and emotional load.",
+    },
+    myth: [
+      { myth: { kk: "Дәрігер бірден көп ақша табады.", ru: "Врач сразу много зарабатывает.", en: "Doctors earn a lot right away." },
+        reality: { kk: "Оқу ұзақ (6+ жыл), бастапқы жалақы орташа, тәжірибемен өседі.", ru: "Учёба долгая (6+ лет), стартовая зарплата средняя, растёт с опытом.", en: "Training is long (6+ years), starting pay is modest, grows with experience." } },
+      { myth: { kk: "Қанды көтере алмасаң, медицинаға жол жоқ.", ru: "Если не переносишь кровь — медицина не для тебя.", en: "If you can't stand blood, medicine isn't for you." },
+        reality: { kk: "Қансыз көп бағыт бар: терапевт, диагностика, лаборатория, психиатрия.", ru: "Есть много направлений без крови: терапевт, диагностика, лаборатория, психиатрия.", en: "Many fields involve no blood: internal medicine, diagnostics, lab, psychiatry." } },
+    ],
+  },
+  marketer: {
+    dayInLife: {
+      kk: "Күн жоспарлаудан басталады: науқан идеялары, контент, жарнама. Сандарды талдайсың (қай жарнама жұмыс істеді), әлеуметтік желіні жүргізесің, дизайнермен және сатумен байланысасың.",
+      ru: "День начинается с планирования: идеи кампаний, контент, реклама. Анализируешь цифры (какая реклама сработала), ведёшь соцсети, общаешься с дизайнером и продажами.",
+      en: "The day starts with planning: campaign ideas, content, ads. You analyse numbers (which ad worked), run social media, and coordinate with design and sales.",
+    },
+    myth: [
+      { myth: { kk: "Маркетинг — тек әдемі суреттер.", ru: "Маркетинг — это только красивые картинки.", en: "Marketing is just pretty pictures." },
+        reality: { kk: "Негізі — сандар мен талдау: аудитория, бюджет, нәтиже.", ru: "В основе — цифры и анализ: аудитория, бюджет, результат.", en: "At its core it's numbers and analysis: audience, budget, results." } },
+      { myth: { kk: "Арнайы білім қажет емес, кез келген жасай алады.", ru: "Специальных знаний не нужно, может любой.", en: "No special knowledge needed, anyone can do it." },
+        reality: { kk: "Стратегия, аналитика мен құралдарды үйрену керек; бәсеке жоғары.", ru: "Нужно учить стратегию, аналитику и инструменты; конкуренция высокая.", en: "You must learn strategy, analytics and tools; competition is high." } },
+    ],
+  },
+};

@@ -135,10 +135,35 @@ function finishQuiz() {
   const prev = LS.get("results", []);
   const entry = { date: new Date().toISOString().slice(0, 10), scores, code: personalCode(scores) };
   LS.set("results", [entry, ...prev].slice(0, 2));
+  LS.set("history", [entry, ...LS.get("history", [])].slice(0, 20));
   unlock("firstTest");
   if (window.MamanApi && MamanApi.enabled() && MamanAuth.current())
     MamanApi.saveResult(entry.code, entry.scores).catch(() => {});
   go("result"); renderResult();
+  confetti();
+}
+
+/* ---------- Конфетти ---------- */
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cv = document.createElement("canvas");
+  cv.style.cssText = "position:fixed;inset:0;z-index:200;pointer-events:none";
+  cv.width = innerWidth; cv.height = innerHeight; document.body.appendChild(cv);
+  const ctx = cv.getContext("2d");
+  const cols = ["#5c7cfa", "#9775fa", "#f06595", "#63e6be", "#ffa94d"];
+  const P = Array.from({ length: 140 }, () => ({
+    x: innerWidth / 2 + (Math.random() - .5) * 120, y: innerHeight / 2,
+    vx: (Math.random() - .5) * 16, vy: Math.random() * -16 - 4,
+    s: Math.random() * 7 + 4, c: cols[Math.random() * cols.length | 0], r: Math.random() * 6, vr: (Math.random() - .5) * .4,
+  }));
+  let t0 = performance.now();
+  (function loop(t) {
+    const dt = Math.min(32, t - t0); t0 = t;
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    P.forEach(p => { p.vy += 0.4; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * .6); ctx.restore(); });
+    if (t - (loop.start || (loop.start = t)) < 1800) requestAnimationFrame(loop); else cv.remove();
+  })(t0);
 }
 
 /* ============================================================
@@ -186,16 +211,45 @@ function renderResult() {
       <p style="color:var(--text-soft)">${prev.code} → ${code}</p></div>` : ""}
     <div class="toolbar" style="margin-top:26px">
       <button class="btn" data-go="catalog">${t("app.res.all")}</button>
-      <button class="btn secondary" id="copyBtn">${t("app.res.copy")}</button>
+      <button class="btn secondary" id="cardBtn">${t("app.res.card")}</button>
+      <button class="btn secondary" id="shareBtn">${t("app.res.share")}</button>
       <button class="btn secondary" id="retake">${t("app.res.retake")}</button>
     </div>
     <p class="muted">${t("app.res.disc")}</p>`;
   bindCards($("#result"));
   $("#retake").onclick = startQuiz;
-  $("#copyBtn").onclick = () => {
-    const txt = `MamanBol — ${code}: ` + top3.map(r => `${L(r.p.name)} (${r.pct}%)`).join(", ");
-    navigator.clipboard?.writeText(txt).then(() => toast(t("app.res.copied")), () => {});
-  };
+  $("#cardBtn").onclick = () => downloadCard(code, top3);
+  $("#shareBtn").onclick = () => shareResult(scores);
+}
+
+/* ---------- Нәтиже картасы (PNG) ---------- */
+function downloadCard(code, top3) {
+  const W = 1200, H = 630, cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+  const x = cv.getContext("2d");
+  const g = x.createLinearGradient(0, 0, W, H);
+  g.addColorStop(0, "#0b0a16"); g.addColorStop(1, "#1a1340"); x.fillStyle = g; x.fillRect(0, 0, W, H);
+  const g2 = x.createLinearGradient(80, 0, 1120, 0);
+  g2.addColorStop(0, "#5c7cfa"); g2.addColorStop(.5, "#9775fa"); g2.addColorStop(1, "#f06595");
+  x.fillStyle = "#9aa0ff"; x.font = "600 30px Arial"; x.fillText("⌁ MamanBol", 80, 90);
+  x.fillStyle = "#a9a6c4"; x.font = "26px Arial"; x.fillText(t("app.res.code"), 80, 180);
+  x.fillStyle = g2; x.font = "800 150px Arial"; x.fillText(code.split("").join(" "), 80, 330);
+  x.fillStyle = "#fff"; x.font = "600 34px Arial"; x.fillText(t("app.res.top"), 80, 420);
+  x.font = "30px Arial";
+  top3.forEach((r, i) => { x.fillStyle = "#e6def0"; x.fillText(`${i + 1}. ${L(r.p.name)}  —  ${r.pct}%`, 80, 470 + i * 46); });
+  x.fillStyle = "#6f6c8f"; x.font = "22px Arial"; x.fillText("no-name950.github.io  ·  мамандық таңдау жүйесі", 80, H - 40);
+  const a = document.createElement("a"); a.href = cv.toDataURL("image/png"); a.download = "mamanbol-" + code + ".png"; a.click();
+}
+
+/* ---------- Нәтижемен бөлісу (сілтеме) ---------- */
+function encodeScores(s) {
+  const o = {}; ["R", "I", "A", "S", "E", "C"].forEach(k => o[k] = s[k] || 0);
+  return btoa(JSON.stringify(o)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+}
+function shareResult(scores) {
+  const link = location.origin + location.pathname + "#r=" + encodeScores(scores);
+  const done = () => toast(t("app.res.shared"));
+  if (navigator.clipboard) navigator.clipboard.writeText(link).then(done, () => prompt("Сілтеме:", link));
+  else prompt("Сілтеме:", link);
 }
 
 /* ============================================================
@@ -258,6 +312,14 @@ function renderProf(id) {
     <div class="chips">${p.universities.map(u => `<span class="chip" style="background:var(--surface-2);color:var(--text)">🎓 ${u}</span>`).join("")}</div>
     ${LA(p.roadmap).length ? `<h2>${t("app.prof.road")}</h2><ul class="timeline">${LA(p.roadmap).map(s => `<li>${s}</li>`).join("")}</ul>` : ""}
     ${(p.resources && p.resources.length) ? `<h2>${t("app.prof.res")}</h2>${p.resources.map(r => `<a class="res-link" href="${r.url}" target="_blank" rel="noopener"><span>🔗 ${L(r.title)}</span><span class="lang-tag">${r.lang}</span></a>`).join("")}` : ""}
+    <div class="tiers">
+      <div class="tier"><span>${t("app.prof.jun")}</span><b>${p.salary.junior} ₸</b></div>
+      <div class="tier"><span>${t("app.prof.mid")}</span><b>${p.salary.middle} ₸</b></div>
+      <div class="tier"><span>${t("app.prof.sen")}</span><b>${p.salary.senior} ₸</b></div>
+    </div>
+    ${(typeof TRUST !== "undefined" && TRUST[p.id]) ? `<h2>${t("app.prof.day")}</h2><p>${L(TRUST[p.id].dayInLife)}</p>
+      <h2>${t("app.prof.myth")}</h2><div class="myths">${TRUST[p.id].myth.map(m => `<div class="myth-row"><div class="myth-m"><span>${t("app.prof.mythL")}</span> ${L(m.myth)}</div><div class="myth-r"><span>${t("app.prof.realL")}</span> ${L(m.reality)}</div></div>`).join("")}</div>` : ""}
+    ${(typeof RELATED !== "undefined" && RELATED[p.id] && RELATED[p.id].length) ? `<h2>${t("app.prof.related")}</h2><div class="chips">${RELATED[p.id].map(id => PROF[id] ? `<button class="chip rel" data-go="prof/${id}">${CAT[PROF[id].category].icon} ${L(PROF[id].name)}</button>` : "").join("")}</div>` : ""}
     <div class="toolbar" style="margin-top:26px">
       <button class="btn" data-go="compare">${t("app.prof.cmp")}</button>
       <button class="btn secondary" data-go="catalog">${t("app.prof.toCat")}</button>
@@ -310,6 +372,94 @@ function renderFaq() {
 }
 
 /* ============================================================
+   ДАШБОРД (жеке кабинет) + нәтижелер тарихы
+   ============================================================ */
+function renderDash() {
+  const u = MamanAuth.current() || { name: "—" };
+  const hist = LS.get("history", []);
+  const last = hist[0] || (LS.get("results", [])[0]);
+  const favs = getFavs().length;
+  $("#dash").innerHTML = `
+    <h1>${t("app.dash.welcome")}, ${(u.name || "").split(" ")[0]}! 👋</h1>
+    <div class="dash-grid">
+      <div class="dash-card">
+        <div class="k">${t("app.dash.last")}</div>
+        ${last ? `<div class="dash-code">${last.code.split("").join(" ")}</div><div class="muted">${last.date}</div>`
+          : `<div class="muted" style="margin-top:8px">${t("app.dash.noresult")}</div>`}
+      </div>
+      <div class="dash-card"><div class="k">${t("app.dash.attempts")}</div><div class="dash-num">${hist.length}</div></div>
+      <div class="dash-card"><div class="k">${t("app.dash.favs")}</div><div class="dash-num">${favs}</div></div>
+    </div>
+    <div class="toolbar" style="margin-top:4px">
+      <button class="btn" data-go="quiz">${t("app.dash.retake")}</button>
+      ${last ? `<button class="btn secondary" data-go="result">${t("app.res.more")}</button>` : ""}
+      <button class="btn secondary" data-go="catalog">${t("app.dash.explore")}</button>
+    </div>
+    ${historyBlock()}`;
+  bindCards($("#dash"));
+}
+function historyBlock() {
+  const hist = LS.get("history", []);
+  let html = `<h2>${t("app.dash.history")}</h2>`;
+  if (!hist.length) return html + `<p class="muted">${t("app.hist.empty")}</p>`;
+  html += `<div class="hist-list">` + hist.map(h =>
+    `<div class="hist-row"><span class="hist-code">${h.code}</span><span class="muted">${h.date}</span></div>`).join("") + `</div>`;
+  if (hist.length >= 2) {
+    const a = hist[0].scores, b = hist[1].scores;
+    html += `<h3 style="margin-top:18px">${t("app.hist.compare")} · <span class="muted">${hist[1].date} → ${hist[0].date}</span></h3>
+      <div class="delta">${["R", "I", "A", "S", "E", "C"].map(k => {
+        const d = (a[k] || 0) - (b[k] || 0); const s = d > 0 ? "+" : ""; const c = d > 0 ? "up" : d < 0 ? "down" : "";
+        return `<div class="delta-row"><b>${k}</b><span class="${c}">${s}${d}</span></div>`;
+      }).join("")}</div>`;
+  }
+  return html;
+}
+
+/* ============================================================
+   ЕНТ пәндері → мамандық (кері индекс)
+   ============================================================ */
+let entSel = [null, null];
+function renderEnt() {
+  const subjects = ["math", "phys", "chem", "bio", "geo", "hist", "law", "creative", "foreign"];
+  const opt = i => `<select data-ent="${i}"><option value="">${t("app.ent.any")}</option>${subjects.map(sk => `<option value="${sk}" ${entSel[i] === sk ? "selected" : ""}>${t("subj." + sk)}</option>`).join("")}</select>`;
+  const picks = entSel.filter(Boolean);
+  const list = PROFESSIONS.filter(p => picks.every(sk => (p.unt || []).includes(sk)));
+  $("#ent").innerHTML = `<h1>${t("app.ent.title")}</h1><p>${t("app.ent.sub")}</p>
+    <div class="toolbar">${opt(0)}<span style="font-weight:700">+</span>${opt(1)}</div>
+    <h2>${t("app.ent.found")} (${list.length})</h2>
+    ${list.length ? `<div class="grid">${list.map(profCard).join("")}</div>` : `<div class="empty">${t("app.ent.none")}</div>`}`;
+  $("#ent").querySelectorAll("[data-ent]").forEach(s => s.onchange = () => { entSel[+s.dataset.ent] = s.value || null; renderEnt(); });
+  bindCards($("#ent"));
+}
+
+/* ============================================================
+   Бөлісілген нәтиже (сілтемеден ашу)
+   ============================================================ */
+function decodeShare(h) {
+  try {
+    const b = h.replace(/^#r=/, "").replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(decodeURIComponent(escape(atob(b))));
+  } catch { return null; }
+}
+function openSharedResult(scores) {
+  const ranked = rankProfessions(scores), top3 = ranked.slice(0, 3), code = personalCode(scores);
+  const ov = document.createElement("div"); ov.className = "share-overlay";
+  ov.innerHTML = `<div class="share-box">
+    <button class="auth-close" id="shClose" aria-label="×">✕</button>
+    <div class="share-brand">⌁ MamanBol</div>
+    <div class="muted" style="margin-top:8px">${t("app.share.heading")}</div>
+    <div class="share-code">${code.split("").join(" ")}</div>
+    <div class="share-top">${top3.map(r => `<div><b>${L(r.p.name)}</b> · ${r.pct}%</div>`).join("")}</div>
+    <button class="btn-primary" id="shCta" style="margin-top:18px">${t("app.share.cta")}</button>
+  </div>`;
+  document.body.appendChild(ov);
+  const close = () => ov.remove();
+  ov.querySelector("#shClose").onclick = close;
+  ov.addEventListener("click", e => { if (e.target === ov) close(); });
+  ov.querySelector("#shCta").onclick = () => { close(); if (MamanAuth.current()) { if (window.openApp) openApp("quiz"); } else if (window.__requireAuth) window.__requireAuth(); };
+}
+
+/* ============================================================
    Көмекші + роутинг
    ============================================================ */
 function emptyBlock(msg, btn, action) {
@@ -321,7 +471,7 @@ function bindCards(root) {
   root.querySelectorAll("[data-fav]").forEach(b => b.onclick = e => { e.stopPropagation(); toggleFav(b.dataset.fav); b.classList.toggle("on", isFav(b.dataset.fav)); });
 }
 
-const VIEWS = ["quiz", "result", "catalog", "prof", "favs", "compare", "faq"];
+const VIEWS = ["dash", "quiz", "result", "catalog", "ent", "prof", "favs", "compare", "faq"];
 let curView = "catalog", curArg = null;
 function go(route) { const [n, a] = route.split("/"); showView(n, a); }
 function showView(name, arg) {
@@ -331,8 +481,10 @@ function showView(name, arg) {
   VIEWS.forEach(v => { const el = $("#" + v); if (el) el.classList.toggle("active", v === view); });
   document.querySelectorAll("#appRoot .nav-links a[data-nav]").forEach(a => a.classList.toggle("active", a.dataset.nav === view));
   if (view === "quiz") { if (!quiz.answers.length) startQuiz(); else renderQuiz(); }
+  else if (view === "dash") renderDash();
   else if (view === "result") renderResult();
   else if (view === "catalog") renderCatalog();
+  else if (view === "ent") renderEnt();
   else if (view === "prof") renderProf(arg);
   else if (view === "favs") renderFavs();
   else if (view === "compare") renderCompare();
@@ -347,6 +499,7 @@ window.openApp = function (view) {
   r.classList.add("open"); r.setAttribute("aria-hidden", "false");
   document.body.classList.add("app-open");
   if (window.__lenis) window.__lenis.stop();
+  if (window.__sceneCtl) window.__sceneCtl.pause();
   renderUserChip();
   showView(view || "catalog");
   syncFromApi();
@@ -366,6 +519,7 @@ window.closeApp = function () {
   r.classList.remove("open"); r.setAttribute("aria-hidden", "true");
   document.body.classList.remove("app-open");
   if (window.__lenis) window.__lenis.start();
+  if (window.__sceneCtl) window.__sceneCtl.resume();
 };
 
 function renderUserChip() {
@@ -388,6 +542,11 @@ document.addEventListener("DOMContentLoaded", () => {
     I18n.apply(document);
     I18n.buildSwitcher($("#langSwitch2"));
     I18n.onChange(l => { LANG = l; I18n.apply(document); renderUserChip(); if (APP() && APP().classList.contains("open")) showView(curView, curArg); });
+  }
+  // бөлісілген нәтиже сілтемесі (#r=...)
+  if (location.hash.indexOf("#r=") === 0) {
+    const sc = decodeShare(location.hash);
+    if (sc) setTimeout(() => openSharedResult(sc), 500);
   }
 });
 })();
