@@ -1,3 +1,14 @@
-node_modules/
+# Backend
+backend/.env
+backend/__pycache__/
+backend/*.db
+backend/venv/
+backend/.venv/
+*.pyc
+
+# OS
 .DS_Store
-*.log
+Thumbs.db
+
+# Node (libs are committed on purpose for offline use)
+node_modules/
